@@ -77,8 +77,12 @@ function parseStatus(stdout) {
       stagedStatus: staged ? sideStatus(code[0]) : null,
       unstagedStatus: !unstaged ? null : tracked ? sideStatus(code[1]) : status
     });
-    counts[status] += 1;
-    counts.total += 1;
+    // Counted like Source Control: a file with staged and unstaged changes is two changes.
+    for (const side of [files[files.length - 1].stagedStatus, files[files.length - 1].unstagedStatus]) {
+      if (!side) continue;
+      counts[side] += 1;
+      counts.total += 1;
+    }
   }
   return { ...branchInfo, files, counts };
 }

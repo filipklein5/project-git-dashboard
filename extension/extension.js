@@ -69,9 +69,9 @@ async function watchBadge(context, view) {
     let total = 0;
     for (const { state } of api.repositories) {
       const changes = [state.indexChanges, state.workingTreeChanges, state.mergeChanges, state.untrackedChanges];
-      total += new Set(changes.flatMap((list) => (list || []).map((change) => change.uri.fsPath))).size;
+      total += changes.reduce((sum, list) => sum + (list || []).length, 0);
     }
-    view.badge = total ? { value: total, tooltip: `${total} changed files` } : undefined;
+    view.badge = total ? { value: total, tooltip: `${total} changes` } : undefined;
   };
   const watch = (repository) => {
     listeners.set(repository.rootUri.toString(), repository.state.onDidChange(update));

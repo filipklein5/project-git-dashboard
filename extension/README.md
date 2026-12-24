@@ -22,7 +22,7 @@ A Git overview for VS Code workspaces containing multiple repositories.
 - Lists unpushed commits. Clean repositories are shown as short cards.
 - It never discards changes.
 - Collapse repositories and folders, pin repositories, see the last commit.
-- Activity Bar badge with the number of changed files.
+- Activity Bar badge with the number of changes.
 
 ## Requirements
 
@@ -54,6 +54,10 @@ Click the Project Git Dashboard icon  in the Activity Bar, then **Open Dashboard
 - The dashboard reads all repositories exposed by the VS Code built-in Git extension in the current workspace.
 - Ahead / behind values are shown only when the current branch has an upstream tracking branch.
 - Git write operations go through the VS Code Git API, only when you click them.
+
+### 0.6.2
+
+- Change counts match Source Control: a file that is both staged and modified counts twice.
 
 ### 0.6.1
 

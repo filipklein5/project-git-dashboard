@@ -18,7 +18,9 @@ test('status codes', () => {
 
 test('renames, nested repositories and staged/unstaged sides', () => {
   const { files, counts } = parseStatus('## main\0RM new.txt\0old.txt\0?? sub/\0MM a b.txt\0UU c\0');
-  assert.strictEqual(counts.total, 4);
+  // RM and MM are two changes each, the nested repository and the conflict one each.
+  assert.strictEqual(counts.total, 6);
+  assert.deepStrictEqual([counts.R, counts.M, counts.U, counts.C], [1, 3, 1, 1]);
   assert.deepStrictEqual([files[0].originalPath, files[0].stagedStatus, files[0].unstagedStatus], ['old.txt', 'R', 'M']);
   assert.deepStrictEqual([files[1].path, files[1].nestedRepo, files[1].staged], ['sub', true, false]);
   assert.deepStrictEqual([files[2].staged, files[2].unstaged], [true, true]);
