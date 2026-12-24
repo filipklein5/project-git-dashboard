@@ -1,0 +1,110 @@
+{
+  "name": "project-git-dashboard",
+  "displayName": "Project Git Dashboard",
+  "description": "An overview of all Git repositories in the current VS Code workspace, with commit, sync and branch switching.",
+  "version": "0.6.0",
+  "publisher": "localtools",
+  "license": "MIT",
+  "icon": "icon.png",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "dashboard",
+    "bitbucket",
+    "github",
+    "source-control",
+    "multi-repository"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onCommand:projectGitDashboard.open",
+    "onView:projectGitDashboard.launcher",
+    "onStartupFinished"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Running Git in an untrusted repository can execute commands from its configuration."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "projectGitDashboard.open",
+        "title": "Project Git Dashboard: Open",
+        "category": "Project Git Dashboard",
+        "icon": "$(git-branch)"
+      },
+      {
+        "command": "projectGitDashboard.refresh",
+        "title": "Project Git Dashboard: Refresh",
+        "category": "Project Git Dashboard"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "projectGitDashboard.open"
+        },
+        {
+          "command": "projectGitDashboard.refresh"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Project Git Dashboard",
+      "properties": {
+        "projectGitDashboard.refreshIntervalSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 5,
+          "maximum": 300,
+          "description": "Fallback full refresh interval in seconds. Changes reported by VS Code Git are shown immediately."
+        },
+        "projectGitDashboard.enableGitActions": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show stage, unstage, commit and push controls. Turn off for a read-only dashboard."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "project-git-dashboard",
+          "title": "Project Git Dashboard",
+          "icon": "activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "project-git-dashboard": [
+        {
+          "id": "projectGitDashboard.launcher",
+          "name": "Dashboard",
+          "icon": "activity.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "projectGitDashboard.launcher",
+        "contents": "View changes across all Git repositories in this workspace.\n[Open Dashboard](command:projectGitDashboard.open)"
+      }
+    ]
+  },
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "scripts": {
+    "test": "node --test ../test/*.test.js"
+  }
+}

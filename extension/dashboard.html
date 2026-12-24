@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="__CSP__"><title>Project Git Dashboard</title>
+<style>
+:root { color-scheme:dark; --bg:var(--vscode-editor-background,#1c2226); --fg:var(--vscode-editor-foreground,#d2d7dc); --muted:var(--vscode-descriptionForeground,#929da5); --line:var(--vscode-panel-border,#343e45); --head:var(--vscode-sideBar-background,#20282d); --hover:var(--vscode-list-hoverBackground,#2a353d); --focus:var(--vscode-focusBorder,#5896c7); --M:var(--vscode-gitDecoration-modifiedResourceForeground,#e2c08d); --A:var(--vscode-gitDecoration-addedResourceForeground,#81b88b); --D:var(--vscode-gitDecoration-deletedResourceForeground,#e37878); --U:#80b5df; --R:var(--vscode-gitDecoration-renamedResourceForeground,#bc9cde); --C:var(--vscode-gitDecoration-conflictingResourceForeground,#e59a78); }
+*{box-sizing:border-box} html,body{height:100%;margin:0} body{background:var(--bg);color:var(--fg);font:13px/1.45 var(--vscode-font-family,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif);overflow:hidden} button,input{font:inherit;color:inherit} button{cursor:pointer} button:focus-visible,input:focus-visible{outline:1px solid var(--focus);outline-offset:-1px} .app{height:100%;display:flex;flex-direction:column;min-width:0} .toolbar{display:flex;align-items:center;gap:12px;padding:8px 14px;min-height:44px;border-bottom:1px solid var(--line);flex:none;background:var(--head)} .workspace{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .summary{font-size:12px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:10px} .spacer{flex:1} .search{width:190px;min-width:75px;background:var(--vscode-input-background,#171d21);border:1px solid var(--vscode-input-border,var(--line));border-radius:3px;padding:4px 8px;outline:none} .refresh{border:0;background:transparent;padding:4px 7px;border-radius:3px;white-space:nowrap} .refresh:hover{background:var(--hover)} .updated{font-size:11px;color:var(--muted);white-space:nowrap} .board{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));grid-auto-rows:minmax(0,1fr);overflow:auto;align-content:stretch;gap:0} .repo{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line)} .repo-head{background:var(--head);border-bottom:1px solid var(--line);padding:12px 13px 10px;flex:none;min-height:91px} .repo-title{display:flex;align-items:center;gap:8px;line-height:20px} .repo-name{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .total{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)} .has-changes .total{color:var(--fg)} .branch{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:var(--muted);min-width:0} .branch-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .sync{margin-left:auto;white-space:nowrap;font-size:11px} .sync.warn{color:var(--M)} .counts{display:flex;gap:10px;align-items:center;height:20px;margin-top:5px;font-size:11px;font-variant-numeric:tabular-nums;color:var(--muted)} .M{color:var(--M)} .A{color:var(--A)} .D{color:var(--D)} .U{color:var(--U)} .R{color:var(--R)} .C{color:var(--C)} .files{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:7px 0 14px;scrollbar-width:thin} .folder{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);padding:7px 12px 3px;white-space:nowrap;min-width:0} .folder-name{overflow:hidden;text-overflow:ellipsis;min-width:0;direction:rtl;text-align:left} .folder svg{flex:none} .file{display:flex;align-items:center;gap:7px;width:100%;border:0;border-radius:0;text-align:left;padding:5px 12px 5px 26px;background:none;min-width:0;min-height:27px;font-size:12px;line-height:17px} .file:hover,.file:focus-visible{background:var(--hover)} .file-icon{flex:none;opacity:.85} .file-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .status{width:13px;flex:none;text-align:right;font-size:11px;font-weight:600} .stage{color:var(--muted);font-size:10px;flex:none} .empty{color:var(--muted);font-size:12px;display:flex;align-items:center;gap:7px;padding:16px 13px} .error{color:var(--D);padding:12px;overflow-wrap:anywhere} .foot{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:5px 13px;font-size:11px;color:var(--muted);min-height:28px} .legend{display:flex;gap:12px;flex-wrap:wrap} .legend span{white-space:nowrap} .legend b{font-weight:600;margin-right:3px} .global-empty{grid-column:1/-1;padding:20px;color:var(--muted)} .repo-extra{border-top:1px solid var(--line)} @media(max-width:850px){.updated{display:none}.summary{gap:5px}.search{width:125px}} @media(max-width:550px){.summary{display:none}.legend{gap:6px}.foot{font-size:10px}}
+.select{background:var(--vscode-dropdown-background,#171d21);color:var(--fg);border:1px solid var(--vscode-dropdown-border,var(--line));border-radius:3px;padding:3px 4px;font:inherit} .toggle{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;cursor:pointer} .tool{border:0;background:transparent;color:var(--muted);border-radius:3px;padding:0 5px;font-size:11px;flex:none} .tool:hover{background:var(--hover);color:var(--fg)} .group{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:8px 12px 0} .legend button{border:1px solid transparent;background:none;border-radius:3px;padding:0 5px;color:var(--muted)} .legend button[aria-pressed=true]{border-color:var(--focus);color:var(--fg)} .sync.gone{color:var(--D)} .toolbar{flex-wrap:wrap}
+.repo.collapsed{align-self:start} .repo.collapsed .files,.repo.collapsed .commit{display:none} .tool.on{color:var(--M)} .tool:disabled{opacity:.4;cursor:default} .last{display:flex;gap:6px;margin-top:4px;font-size:11px;color:var(--muted);min-width:0;height:16px} .last span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .last span:last-child{margin-left:auto;white-space:nowrap} button.folder{border:0;background:none;width:100%;text-align:left} .row{display:flex;align-items:center} .row .file{flex:1} .row .tool{margin-right:8px;font-size:14px} .group{display:flex;justify-content:space-between;align-items:center} .commit{display:flex;gap:6px;padding:7px 10px;border-top:1px solid var(--line);flex:none} .commit input{flex:1;min-width:0;background:var(--vscode-input-background,#171d21);border:1px solid var(--vscode-input-border,var(--line));border-radius:3px;padding:3px 7px} .commit button{border:1px solid var(--line);border-radius:3px;background:transparent;padding:2px 8px;font-size:12px} .commit button:disabled{opacity:.4;cursor:default}
+.repo{position:relative;overflow:hidden} .resize{position:absolute;top:0;left:0;right:0;height:7px;cursor:ns-resize;border-top:2px solid var(--line);touch-action:none;z-index:1} .resize:hover,.resize:focus-visible{border-top-color:var(--focus);outline:none}
+.repo.compact{align-self:start} .repo.compact .files{display:none} .branch-name.tool{padding:0;font-size:12px} .commits{padding:4px 12px} .commit-row{display:flex;gap:8px;font-size:12px;line-height:22px;min-width:0} .commit-row code{color:var(--muted);font-size:11px;flex:none} .commit-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .refresh:disabled{opacity:.4;cursor:default} .diverged{font-size:11px;color:var(--M);align-self:center}
+</style></head><body><div class="app"><header class="toolbar"><span class="workspace" id="workspace">Git changes</span><span class="summary" id="summary"></span><span class="spacer"></span><input id="search" class="search" type="search" placeholder="Filter files…" aria-label="Filter files"><select id="sort" class="select" aria-label="Sort repositories"><option value="name">Sort: name</option><option value="changes">Sort: most changes</option></select><label class="toggle"><input type="checkbox" id="hideClean">Hide clean</label><span class="updated" id="updated">Loading…</span><button class="refresh" id="fetchAll" title="Fetch every repository that has a remote" hidden>⇣ Fetch all</button><button class="refresh" id="pushAll" title="Asks for confirmation first" hidden>⇡ Push all</button><button class="refresh" id="refresh" title="Refresh local Git status" aria-label="Refresh Git status">↻ Refresh</button></header><main class="board" id="board"><div class="global-empty">Reading Git repositories…</div></main><footer class="foot"><div class="legend" id="legend"><button data-status="M" aria-pressed="false" title="Show only modified files"><b class="M">M</b> Modified</button><button data-status="A" aria-pressed="false" title="Show only added files"><b class="A">A</b> Added</button><button data-status="D" aria-pressed="false" title="Show only deleted files"><b class="D">D</b> Deleted</button><button data-status="U" aria-pressed="false" title="Show only untracked files"><b class="U">U</b> Untracked</button><button data-status="R" aria-pressed="false" title="Show only renamed files"><b class="R">R</b> Renamed</button><button data-status="C" aria-pressed="false" title="Show only conflict files"><b class="C">C</b> Conflict</button></div><span id="interval">Live updates</span></footer></div>
+<script nonce="__NONCE__">
+const vscode=acquireVsCodeApi(), board=document.getElementById('board'), search=document.getElementById('search');
+const names={M:'Modified',A:'Added',D:'Deleted',U:'Untracked',R:'Renamed',C:'Conflict'}, keys=Object.keys(names);
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=(d,cls='')=>'<svg class="'+cls+'" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const branchIcon=svg('<circle cx="4" cy="3.5" r="1.7"/><circle cx="4" cy="12.5" r="1.7"/><circle cx="12" cy="3.5" r="1.7"/><path d="M4 5.3v5.5m8-5.5c0 3-3 4-8 4"/>');
+const folderIcon=svg('<path d="M1.5 4h5l1.5 2h6.5v7h-13z"/>');
+const fileIcon=svg('<path d="M4 1.5h5l3 3v10H4zM9 1.5v3h3"/>','file-icon');
+const sort=document.getElementById('sort'), hideClean=document.getElementById('hideClean'), legend=document.getElementById('legend');
+let lowerHeight=220, statusFilter=null, prefsLoaded=false, actions=false;
+const pinned=new Set(), collapsed=new Set(), drafts=new Map(), busy=new Set();
+function loadPrefs(p){
+ sort.value=p.sort==='changes'?'changes':'name';hideClean.checked=!!p.hideClean;statusFilter=names[p.statusFilter]?p.statusFilter:null;
+ if(p.lowerHeight>0)lowerHeight=p.lowerHeight;
+ for(const x of p.pinned||[])pinned.add(x);for(const x of p.collapsed||[])collapsed.add(x);
+}
+let savedPrefs='';
+function savePrefs(){
+ const prefs={sort:sort.value,hideClean:hideClean.checked,statusFilter,pinned:[...pinned],collapsed:[...collapsed], lowerHeight}, text=JSON.stringify(prefs);
+ if(prefsLoaded&&text!==savedPrefs){savedPrefs=text;vscode.postMessage({type:'savePrefs',prefs});}
+}
+const flip=(set,key)=>set.has(key)?set.delete(key):set.add(key);
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);for(const [n,u] of [[31536000,'y'],[2592000,'mo'],[86400,'d'],[3600,'h'],[60,'min']])if(s>=n)return Math.floor(s/n)+' '+u+' ago';return 'just now';};
+const button=(cls,data,label,title,off)=>'<button class="'+cls+'" '+Object.entries(data).map(([k,v])=>'data-'+k+'="'+esc(v)+'"').join(' ')+' title="'+esc(title)+'" aria-label="'+esc(title)+'"'+(off?' disabled':'')+'>'+label+'</button>';
+let repos=[], signature='', workspace='Workspace';
+const changes=r=>r.counts?.total||0;
+function fileRows(r,items,group){
+ const folders=new Map();
+ for(const f of items){const slash=f.path.lastIndexOf('/');const parent=slash<0?'':f.path.slice(0,slash);if(!folders.has(parent))folders.set(parent,[]);folders.get(parent).push(f);}
+ return [...folders.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([parent,list])=>{
+  const key=r.root+'\n'+group+'\n'+parent, closed=collapsed.has(key)&&!search.value.trim();
+  const head=button('folder',{key},(closed?'▸':'▾')+folderIcon+'<span class="folder-name">'+esc(parent||'Repository root')+'</span>'+(closed?' ('+list.length+')':''),parent||'Repository root');
+  return head+(closed?'':list.sort((a,b)=>a.path.localeCompare(b.path)).map(f=>{
+   const name=f.path.slice(f.path.lastIndexOf('/')+1)+(f.nestedRepo?'/ (nested repository)':''), status=(group==='staged'?f.stagedStatus:f.unstagedStatus)||f.status;
+   const title=f.path+' · '+names[status]+(f.originalPath?' · from '+f.originalPath:'');
+   const file='<button class="file" data-root="'+esc(r.root)+'" data-path="'+esc(f.path)+'" data-group="'+group+'" title="'+esc(title)+'">'+fileIcon+'<span class="file-label '+status+'">'+esc(name)+'</span><span class="status '+status+'">'+status+'</span></button>';
+   const act=group==='staged'?'unstage':'stage';
+   return '<div class="row">'+file+(actions&&f.status!=='C'&&!f.nestedRepo?button('tool',{tool:act,root:r.root,path:f.path},act==='stage'?'+':'−',(act==='stage'?'Stage ':'Unstage ')+f.path,busy.has(r.root)):'')+'</div>';
+  }).join(''));
+ }).join('');
+}
+function draw(force=false){
+ const query=search.value.trim().toLowerCase(); const next=JSON.stringify([repos,query,sort.value,hideClean.checked,statusFilter,actions,[...pinned],[...collapsed],[...busy],lowerHeight,board.clientWidth,Math.floor(Date.now()/60000)]); if(!force&&next===signature)return;signature=next;
+ savePrefs();
+ const typing=document.activeElement?.matches('.commit input')?[document.activeElement.dataset.root,document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
+ const fetchAll=document.getElementById('fetchAll'), pushAll=document.getElementById('pushAll');
+ const pushable=repos.filter(r=>!r.error&&r.hasUpstream&&r.ahead>0&&!r.behind).length;
+ fetchAll.hidden=!actions;pushAll.hidden=!actions||!pushable;pushAll.textContent='⇡ Push all ('+pushable+')';fetchAll.disabled=pushAll.disabled=busy.size>0;
+ for(const b of legend.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.status===statusFilter));
+ const positions=new Map([...board.querySelectorAll('.repo')].map(e=>[e.dataset.root,e.querySelector('.files').scrollTop]));
+ const focused=document.activeElement?.closest('.file');const focusKey=focused?[focused.dataset.root,focused.dataset.path,focused.dataset.group]:null;
+ const total=repos.reduce((n,r)=>n+changes(r),0), errors=repos.filter(r=>r.error).length;
+ let shown=hideClean.checked?repos.filter(r=>pinned.has(r.root)||r.error||changes(r)||r.ahead||r.behind||r.upstreamGone):[...repos];
+ if(sort.value==='changes')shown.sort((a,b)=>changes(b)-changes(a)||a.name.localeCompare(b.name));
+ shown.sort((a,b)=>pinned.has(b.root)-pinned.has(a.root));
+ const hidden=repos.length-shown.length;
+ document.getElementById('summary').textContent=repos.length+' repositories · '+total+' changes'+(hidden?' · '+hidden+' hidden':'')+(errors?' · '+errors+' errors':'');
+ if(!shown.length){board.innerHTML='<div class="global-empty">'+(repos.length?'All repositories are clean.':'No Git repositories detected. Open your project folder in VS Code.')+'</div>';return;}
+ // Rows depend on how many columns fit, so recompute them on every draw.
+ const columns=Math.max(1,Math.floor(board.clientWidth/260));
+ // The first row takes the free space; the rows below have a height the user can drag.
+ const wrapped=shown.length>columns;
+ board.style.gridTemplateRows=wrapped?'minmax(150px,1fr)':'none';
+ board.style.gridAutoRows=wrapped?lowerHeight+'px':'minmax(0,1fr)';
+ board.innerHTML=shown.map((r,index)=>{
+  const handle=index>=columns?'<div class="resize" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to resize, double-click to shrink or restore"></div>':'';
+  const counts=r.counts||{}, n=changes(r), all=r.files||[];
+  const visible=all.filter(f=>(!statusFilter||f.status===statusFilter)&&(!query||f.path.toLowerCase().includes(query)||r.name.toLowerCase().includes(query)));
+  const sync=r.error?'Unavailable':r.upstreamGone?'Upstream gone':r.hasUpstream?'↑ '+(r.ahead||0)+'  ↓ '+(r.behind||0):'No upstream';
+  const syncTitle=r.upstreamGone?r.upstream+' was deleted on the remote.':r.upstream||'No tracking branch. Counts unavailable.';
+  const syncClass=r.upstreamGone?'gone':!r.hasUpstream&&!r.error?'warn':'';
+  const countHtml=keys.filter(k=>counts[k]).map(k=>'<span class="'+k+'" title="'+names[k]+'">'+k+' '+counts[k]+'</span>').join('');
+  const groups=[['staged','Staged',visible.filter(f=>f.staged),'unstage','Unstage all'],['working','Changes',visible.filter(f=>f.unstaged),'stage','Stage all']].filter(g=>g[2].length);
+  const unpushed=r.unpushed||[], commitsKey=r.root+'\nunpushed', commitsClosed=collapsed.has(commitsKey);
+  const commitList=unpushed.length&&!query&&!statusFilter?button('folder',{key:commitsKey},(commitsClosed?'▸':'▾')+' Unpushed commits ('+(r.hasUpstream?r.ahead:unpushed.length===30?'30+':unpushed.length)+')','Unpushed commits')+(commitsClosed?'':'<div class="commits">'+unpushed.map(c=>'<div class="commit-row" title="'+esc(c.subject)+'"><code>'+esc(c.hash)+'</code><span>'+esc(c.subject)+'</span></div>').join('')+'</div>'):'';
+  const compact=!r.error&&!all.length&&!unpushed.length;
+  const files=commitList+(r.error?'<div class="error">'+esc(r.error)+'</div>':!all.length?(unpushed.length?'':'<div class="empty">✓ <span>No local changes</span></div>'):!visible.length?'<div class="empty">No matching files</div>':groups.map(([id,label,items,act,actLabel])=>'<div class="group"><span>'+label+' ('+items.length+')</span>'+(actions&&!query&&!statusFilter?button('tool',{tool:act,root:r.root},actLabel,actLabel,busy.has(r.root)):'')+'</div>'+fileRows(r,items,id)).join(''));
+  const tool=(type,label,title,extra='')=>button('tool'+extra,{tool:type,root:r.root},label,title);
+  const closed=collapsed.has(r.root), pin=pinned.has(r.root);
+  const last=r.lastCommit?'<span title="'+esc(r.lastCommit.subject)+'">'+esc(r.lastCommit.subject)+'</span><span>'+ago(r.lastCommit.time)+'</span>':'<span>No commits yet</span>';
+  const canPull=!r.error&&r.hasUpstream&&r.behind>0&&!r.ahead, diverged=r.hasUpstream&&r.behind>0&&r.ahead>0, hasStaged=all.some(f=>f.staged), conflicts=all.some(f=>f.status==='C'), working=busy.has(r.root)||busy.has('all'), draft=drafts.get(r.root)||'';
+  const canPush=!r.error&&r.lastCommit&&r.branch!=='Detached HEAD'&&(r.hasUpstream?r.ahead>0&&!r.behind:r.hasRemote);
+  const commit=actions&&!r.error&&(hasStaged||canPush||canPull||diverged)?'<div class="commit">'+(hasStaged?'<input data-root="'+esc(r.root)+'" value="'+esc(draft)+'" placeholder="Commit message" aria-label="Commit message for '+esc(r.name)+'">'+button('commit-button',{tool:'commit',root:r.root},'Commit',conflicts?'Resolve conflicts first':'Commit staged changes',working||conflicts||!draft.trim()):'<span style="flex:1"></span>')+(diverged?'<span class="diverged">Diverged: merge or rebase in SCM</span>':'')+(canPull?button('push',{tool:'pull',root:r.root},'Pull ↓'+r.behind,'Fast-forward only',working):'')+(canPush?button('push',{tool:'push',root:r.root},r.hasUpstream?'Push ↑'+r.ahead:'Publish','Asks for confirmation first',working):'')+'</div>':'';
+  return '<section class="repo '+(n?'has-changes ':'')+(compact?'compact ':'')+(closed?'collapsed':'')+'" data-root="'+esc(r.root)+'">'+handle+'<header class="repo-head"><div class="repo-title">'+tool('collapse',closed?'▸':'▾',closed?'Expand':'Collapse')+'<span class="repo-name" title="'+esc(r.root)+'">'+esc(r.name)+'</span><span class="total">'+(r.error?'Error':n+' changes')+'</span>'+tool('pin',pin?'★':'☆',pin?'Unpin':'Pin to the front',pin?' on':'')+tool('openScm','SCM','Open the Source Control view')+tool('openTerminal','&gt;_','Open a terminal in this repository')+'</div><div class="branch">'+branchIcon+(actions&&!r.error?button('tool branch-name',{tool:'checkout',root:r.root},esc(r.branch)+' ▾','Switch branch (current: '+r.branch+')',working):'<span class="branch-name" title="'+esc(r.branch)+'">'+esc(r.branch)+'</span>')+'<span class="sync '+syncClass+'" title="'+esc(syncTitle)+'">'+esc(sync)+'</span></div><div class="counts">'+(countHtml||(r.error?'Status unavailable':'Clean working tree'))+'</div><div class="last">'+last+'</div></header><div class="files">'+files+'</div>'+commit+'</section>';
+ }).join('');
+ for(const el of board.querySelectorAll('.repo'))el.querySelector('.files').scrollTop=positions.get(el.dataset.root)||0;
+ if(typing){const el=[...board.querySelectorAll('.commit input')].find(x=>x.dataset.root===typing[0]);if(el){el.focus({preventScroll:true});el.setSelectionRange(typing[1],typing[2]);}}
+ if(focusKey){const el=[...board.querySelectorAll('.file')].find(x=>x.dataset.root===focusKey[0]&&x.dataset.path===focusKey[1]&&x.dataset.group===focusKey[2]);el?.focus({preventScroll:true});}
+}
+function act(tool,root,path){
+ if(tool==='openScm'||tool==='openTerminal'){vscode.postMessage({type:tool,repoRoot:root});return;}
+ if(tool==='pin'){flip(pinned,root);draw();return;}
+ if(tool==='collapse'){flip(collapsed,root);draw();return;}
+ if(busy.has(root)||busy.has('all'))return;
+ busy.add(root);vscode.postMessage({type:tool,repoRoot:root,filePath:path,message:tool==='commit'?drafts.get(root):undefined});draw();
+}
+board.addEventListener('click',e=>{
+ const tool=e.target.closest('[data-tool]');if(tool){if(!tool.disabled)act(tool.dataset.tool,tool.dataset.root,tool.dataset.path);return;}
+ const folder=e.target.closest('.folder');if(folder){flip(collapsed,folder.dataset.key);draw();return;}
+ const el=e.target.closest('.file');if(el)vscode.postMessage({type:'openDiff',repoRoot:el.dataset.root,filePath:el.dataset.path,group:el.dataset.group});
+});
+// Drafts live outside the DOM so that a live refresh does not wipe what is being typed.
+board.addEventListener('input',e=>{
+ if(!e.target.matches('.commit input'))return;
+ drafts.set(e.target.dataset.root,e.target.value);
+ const b=e.target.parentElement.querySelector('.commit-button'), r=repos.find(x=>x.root===e.target.dataset.root);
+ b.disabled=!e.target.value.trim()||busy.has(r.root)||r.files.some(f=>f.status==='C');
+});
+board.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.matches('.commit input')&&e.target.value.trim()&&!e.isComposing)act('commit',e.target.dataset.root);
+});
+// Height of the lower rows: drag, double-click, or focus the bar and use the arrow keys.
+const MIN_LOWER=40;
+function setLower(height){
+ lowerHeight=Math.round(Math.min(Math.max(height,MIN_LOWER),Math.max(MIN_LOWER,board.clientHeight-150)));
+ board.style.gridAutoRows=lowerHeight+'px';
+}
+let drag=null;
+board.addEventListener('pointerdown',e=>{
+ if(!e.target.matches('.resize'))return;
+ e.preventDefault();drag={y:e.clientY,height:e.target.parentElement.getBoundingClientRect().height};
+});
+window.addEventListener('pointermove',e=>{if(drag)setLower(drag.height+drag.y-e.clientY);});
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{if(drag){drag=null;draw();}});
+board.addEventListener('dblclick',e=>{if(e.target.matches('.resize')){setLower(lowerHeight>MIN_LOWER?MIN_LOWER:220);draw();}});
+board.addEventListener('keydown',e=>{
+ if(!e.target.matches('.resize')||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
+ e.preventDefault();e.stopPropagation();setLower(lowerHeight+(e.key==='ArrowUp'?30:-30));savePrefs();
+});
+legend.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;statusFilter=statusFilter===b.dataset.status?null:b.dataset.status;draw();});
+search.addEventListener('input',()=>draw());sort.addEventListener('change',()=>draw());hideClean.addEventListener('change',()=>draw());
+for(const id of ['fetchAll','pushAll'])document.getElementById(id).addEventListener('click',()=>{if(busy.size)return;busy.add('all');vscode.postMessage({type:id});draw();});
+document.getElementById('refresh').addEventListener('click',()=>vscode.postMessage({type:'refresh'}));
+window.addEventListener('resize',()=>draw(true));
+// "/" focuses the filter, Escape clears it, arrow keys move between files.
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('.commit input'))return;
+ if(e.key==='/'&&document.activeElement!==search){e.preventDefault();search.focus();}
+ else if(e.key==='Escape'){search.value='';statusFilter=null;draw();}
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  const list=[...board.querySelectorAll('.file')], at=list.indexOf(document.activeElement);if(at<0)return;
+  e.preventDefault();list[at+(e.key==='ArrowDown'?1:-1)]?.focus();
+ }
+});
+window.addEventListener('message',e=>{const m=e.data;if(m.type==='actionDone'){busy.delete(m.repoRoot);if(m.action==='commit'&&m.succeeded)drafts.delete(m.repoRoot);draw();}else if(m.type==='data'){if(!prefsLoaded){loadPrefs(m.prefs||{});prefsLoaded=true;}actions=!!m.actionsEnabled;repos=m.repositories||[];document.getElementById('workspace').textContent=(m.workspaceName||'Workspace')+' / Git changes';document.getElementById('updated').textContent='Updated '+new Date(m.lastUpdated).toLocaleTimeString();document.getElementById('interval').textContent=(actions?'':'Read-only · ')+'Live updates, full check every '+(m.refreshIntervalSeconds||30)+'s';draw();}else if(m.type==='fatalError'){signature='';board.innerHTML='<div class="global-empty error">'+esc(m.message)+'</div>';}});vscode.postMessage({type:'ready'});
+</script></body></html>
