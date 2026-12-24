@@ -55,6 +55,10 @@ Click the Project Git Dashboard icon  in the Activity Bar, then **Open Dashboard
 - Ahead / behind values are shown only when the current branch has an upstream tracking branch.
 - Git write operations go through the VS Code Git API, only when you click them.
 
+### 0.6.3
+
+- **Compact** switch with smaller rows for long change lists.
+
 ### 0.6.2
 
 - Change counts match Source Control: a file that is both staged and modified counts twice.

@@ -8,7 +8,8 @@ body{color-scheme:dark} *{box-sizing:border-box} html,body{height:100%;margin:0}
 .repo{position:relative;overflow:hidden} .resize{position:absolute;top:0;left:0;right:0;height:7px;cursor:ns-resize;border-top:2px solid var(--line);touch-action:none;z-index:1} .resize:hover,.resize:focus-visible{border-top-color:var(--focus);outline:none}
 .repo.compact{align-self:start} .repo.compact .files{display:none} .branch-name.tool{padding:0;font-size:12px} .commits{padding:4px 12px} .commit-row{display:flex;gap:8px;font-size:12px;line-height:22px;min-width:0} .commit-row code{color:var(--muted);font-size:11px;flex:none} .commit-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .refresh:disabled{opacity:.4;cursor:default} .diverged{font-size:11px;color:var(--M);align-self:center}
 body.vscode-light,body.vscode-high-contrast-light{color-scheme:light}
-</style></head><body><div class="app"><header class="toolbar"><span class="workspace" id="workspace">Git changes</span><span class="summary" id="summary"></span><span class="spacer"></span><input id="search" class="search" type="search" placeholder="Filter files…" aria-label="Filter files"><select id="sort" class="select" aria-label="Sort repositories"><option value="name">Sort: name</option><option value="changes">Sort: most changes</option></select><label class="toggle"><input type="checkbox" id="hideClean">Hide clean</label><span class="updated" id="updated">Loading…</span><button class="refresh" id="fetchAll" title="Fetch every repository that has a remote" hidden>⇣ Fetch all</button><button class="refresh" id="pushAll" title="Asks for confirmation first" hidden>⇡ Push all</button><button class="refresh" id="refresh" title="Refresh local Git status" aria-label="Refresh Git status">↻ Refresh</button></header><main class="board" id="board"><div class="global-empty">Reading Git repositories…</div></main><footer class="foot"><div class="legend" id="legend"><button data-status="M" aria-pressed="false" title="Show only modified files"><b class="M">M</b> Modified</button><button data-status="A" aria-pressed="false" title="Show only added files"><b class="A">A</b> Added</button><button data-status="D" aria-pressed="false" title="Show only deleted files"><b class="D">D</b> Deleted</button><button data-status="U" aria-pressed="false" title="Show only untracked files"><b class="U">U</b> Untracked</button><button data-status="R" aria-pressed="false" title="Show only renamed files"><b class="R">R</b> Renamed</button><button data-status="C" aria-pressed="false" title="Show only conflict files"><b class="C">C</b> Conflict</button></div><span id="interval">Live updates</span></footer></div>
+body.dense .file{min-height:19px;padding-top:1px;padding-bottom:1px;line-height:17px} body.dense .folder{padding-top:2px;padding-bottom:0} body.dense .group{padding-top:3px} body.dense .files{padding:2px 0 6px} body.dense .commit-row{line-height:17px} body.dense .repo-head{padding:6px 13px;min-height:0} body.dense .branch,body.dense .counts{margin-top:1px} body.dense .last{display:none} body.dense .commit{padding:4px 10px} body.dense .row .tool{line-height:17px}
+</style></head><body><div class="app"><header class="toolbar"><span class="workspace" id="workspace">Git changes</span><span class="summary" id="summary"></span><span class="spacer"></span><input id="search" class="search" type="search" placeholder="Filter files…" aria-label="Filter files"><select id="sort" class="select" aria-label="Sort repositories"><option value="name">Sort: name</option><option value="changes">Sort: most changes</option></select><label class="toggle"><input type="checkbox" id="hideClean">Hide clean</label><label class="toggle" title="Smaller rows, to fit more changes on screen"><input type="checkbox" id="dense">Compact</label><span class="updated" id="updated">Loading…</span><button class="refresh" id="fetchAll" title="Fetch every repository that has a remote" hidden>⇣ Fetch all</button><button class="refresh" id="pushAll" title="Asks for confirmation first" hidden>⇡ Push all</button><button class="refresh" id="refresh" title="Refresh local Git status" aria-label="Refresh Git status">↻ Refresh</button></header><main class="board" id="board"><div class="global-empty">Reading Git repositories…</div></main><footer class="foot"><div class="legend" id="legend"><button data-status="M" aria-pressed="false" title="Show only modified files"><b class="M">M</b> Modified</button><button data-status="A" aria-pressed="false" title="Show only added files"><b class="A">A</b> Added</button><button data-status="D" aria-pressed="false" title="Show only deleted files"><b class="D">D</b> Deleted</button><button data-status="U" aria-pressed="false" title="Show only untracked files"><b class="U">U</b> Untracked</button><button data-status="R" aria-pressed="false" title="Show only renamed files"><b class="R">R</b> Renamed</button><button data-status="C" aria-pressed="false" title="Show only conflict files"><b class="C">C</b> Conflict</button></div><span id="interval">Live updates</span></footer></div>
 <script nonce="__NONCE__">
 const vscode=acquireVsCodeApi(), board=document.getElementById('board'), search=document.getElementById('search');
 const names={M:'Modified',A:'Added',D:'Deleted',U:'Untracked',R:'Renamed',C:'Conflict'}, keys=Object.keys(names);
@@ -17,17 +18,17 @@ const svg=(d,cls='')=>'<svg class="'+cls+'" width="13" height="13" viewBox="0 0 
 const branchIcon=svg('<circle cx="4" cy="3.5" r="1.7"/><circle cx="4" cy="12.5" r="1.7"/><circle cx="12" cy="3.5" r="1.7"/><path d="M4 5.3v5.5m8-5.5c0 3-3 4-8 4"/>');
 const folderIcon=svg('<path d="M1.5 4h5l1.5 2h6.5v7h-13z"/>');
 const fileIcon=svg('<path d="M4 1.5h5l3 3v10H4zM9 1.5v3h3"/>','file-icon');
-const sort=document.getElementById('sort'), hideClean=document.getElementById('hideClean'), legend=document.getElementById('legend');
+const sort=document.getElementById('sort'), hideClean=document.getElementById('hideClean'), legend=document.getElementById('legend'), dense=document.getElementById('dense');
 let lowerHeight=220, statusFilter=null, prefsLoaded=false, actions=false;
 const pinned=new Set(), collapsed=new Set(), drafts=new Map(), busy=new Set();
 function loadPrefs(p){
- sort.value=p.sort==='changes'?'changes':'name';hideClean.checked=!!p.hideClean;statusFilter=names[p.statusFilter]?p.statusFilter:null;
+ sort.value=p.sort==='changes'?'changes':'name';hideClean.checked=!!p.hideClean;dense.checked=!!p.dense;statusFilter=names[p.statusFilter]?p.statusFilter:null;
  if(p.lowerHeight>0)lowerHeight=p.lowerHeight;
  for(const x of p.pinned||[])pinned.add(x);for(const x of p.collapsed||[])collapsed.add(x);
 }
 let savedPrefs='';
 function savePrefs(){
- const prefs={sort:sort.value,hideClean:hideClean.checked,statusFilter,pinned:[...pinned],collapsed:[...collapsed], lowerHeight}, text=JSON.stringify(prefs);
+ const prefs={sort:sort.value,hideClean:hideClean.checked,dense:dense.checked,statusFilter,pinned:[...pinned],collapsed:[...collapsed], lowerHeight}, text=JSON.stringify(prefs);
  if(prefsLoaded&&text!==savedPrefs){savedPrefs=text;vscode.postMessage({type:'savePrefs',prefs});}
 }
 const flip=(set,key)=>set.has(key)?set.delete(key):set.add(key);
@@ -51,7 +52,8 @@ function fileRows(r,items,group){
  }).join('');
 }
 function draw(force=false){
- const query=search.value.trim().toLowerCase(); const next=JSON.stringify([repos,query,sort.value,hideClean.checked,statusFilter,actions,[...pinned],[...collapsed],[...busy],lowerHeight,board.clientWidth,Math.floor(Date.now()/60000)]); if(!force&&next===signature)return;signature=next;
+ const query=search.value.trim().toLowerCase(); const next=JSON.stringify([repos,query,sort.value,hideClean.checked,dense.checked,statusFilter,actions,[...pinned],[...collapsed],[...busy],lowerHeight,board.clientWidth,Math.floor(Date.now()/60000)]); if(!force&&next===signature)return;signature=next;
+ document.body.classList.toggle('dense',dense.checked);
  savePrefs();
  const typing=document.activeElement?.matches('.commit input')?[document.activeElement.dataset.root,document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
  const fetchAll=document.getElementById('fetchAll'), pushAll=document.getElementById('pushAll');
@@ -139,7 +141,7 @@ board.addEventListener('keydown',e=>{
  e.preventDefault();e.stopPropagation();setLower(lowerHeight+(e.key==='ArrowUp'?30:-30));savePrefs();
 });
 legend.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;statusFilter=statusFilter===b.dataset.status?null:b.dataset.status;draw();});
-search.addEventListener('input',()=>draw());sort.addEventListener('change',()=>draw());hideClean.addEventListener('change',()=>draw());
+search.addEventListener('input',()=>draw());sort.addEventListener('change',()=>draw());hideClean.addEventListener('change',()=>draw());dense.addEventListener('change',()=>draw());
 for(const id of ['fetchAll','pushAll'])document.getElementById(id).addEventListener('click',()=>{if(busy.size)return;busy.add('all');vscode.postMessage({type:id});draw();});
 document.getElementById('refresh').addEventListener('click',()=>vscode.postMessage({type:'refresh'}));
 window.addEventListener('resize',()=>draw(true));
