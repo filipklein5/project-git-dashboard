@@ -55,6 +55,10 @@ Click the Project Git Dashboard icon  in the Activity Bar, then **Open Dashboard
 - Ahead / behind values are shown only when the current branch has an upstream tracking branch.
 - Git write operations go through the VS Code Git API, only when you click them.
 
+### 0.6.4
+
+- Every column has a full-height separator, also for clean or collapsed repositories.
+
 ### 0.6.3
 
 - **Compact** switch with smaller rows for long change lists.
