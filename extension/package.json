@@ -2,7 +2,7 @@
   "name": "project-git-dashboard",
   "displayName": "Project Git Dashboard",
   "description": "An overview of all Git repositories in the current VS Code workspace, with commit, sync and branch switching.",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "publisher": "localtools",
   "license": "MIT",
   "icon": "icon.png",

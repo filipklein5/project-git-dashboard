@@ -55,6 +55,11 @@ Click the Project Git Dashboard icon  in the Activity Bar, then **Open Dashboard
 - Ahead / behind values are shown only when the current branch has an upstream tracking branch.
 - Git write operations go through the VS Code Git API, only when you click them.
 
+### 0.6.1
+
+- Fixed: dark form controls in light themes.
+- Added integration tests for the extension.
+
 ### 0.6.0
 
 - Fetch all, Pull (fast-forward only), Push all, branch switching.
