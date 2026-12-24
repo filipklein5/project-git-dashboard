@@ -11,7 +11,8 @@ body.vscode-light,body.vscode-high-contrast-light{color-scheme:light}
 body.dense .file{min-height:19px;padding-top:1px;padding-bottom:1px;line-height:17px} body.dense .folder{padding-top:2px;padding-bottom:0} body.dense .group{padding-top:3px} body.dense .files{padding:2px 0 6px} body.dense .commit-row{line-height:17px} body.dense .repo-head{padding:6px 13px;min-height:0} body.dense .branch,body.dense .counts{margin-top:1px} body.dense .last{display:none} body.dense .commit{padding:4px 10px} body.dense .row .tool{line-height:17px}
 .colsize{position:absolute;top:0;bottom:0;right:0;width:6px;cursor:col-resize;touch-action:none;z-index:2} .colsize:hover,.colsize:focus-visible{background:var(--focus);outline:none}
 .repo-title .repo-name{min-width:64px;flex-shrink:0;max-width:60%} .repo-title .total{min-width:0;overflow:hidden;text-overflow:ellipsis}
-</style></head><body><div class="app"><header class="toolbar"><span class="workspace" id="workspace">Git changes</span><span class="summary" id="summary"></span><span class="spacer"></span><input id="search" class="search" type="search" placeholder="Filter files…" aria-label="Filter files"><select id="sort" class="select" aria-label="Sort repositories"><option value="name">Sort: name</option><option value="changes">Sort: most changes</option></select><label class="toggle"><input type="checkbox" id="hideClean">Hide clean</label><label class="toggle" title="Smaller rows, to fit more changes on screen"><input type="checkbox" id="dense">Compact</label><span class="updated" id="updated">Loading…</span><button class="refresh" id="fetchAll" title="Fetch every repository that has a remote" hidden>⇣ Fetch all</button><button class="refresh" id="pushAll" title="Asks for confirmation first" hidden>⇡ Push all</button><button class="refresh" id="refresh" title="Refresh local Git status" aria-label="Refresh Git status">↻ Refresh</button></header><main class="board" id="board"><div class="global-empty">Reading Git repositories…</div></main><footer class="foot"><div class="legend" id="legend"><button data-status="M" aria-pressed="false" title="Show only modified files"><b class="M">M</b> Modified</button><button data-status="A" aria-pressed="false" title="Show only added files"><b class="A">A</b> Added</button><button data-status="D" aria-pressed="false" title="Show only deleted files"><b class="D">D</b> Deleted</button><button data-status="U" aria-pressed="false" title="Show only untracked files"><b class="U">U</b> Untracked</button><button data-status="R" aria-pressed="false" title="Show only renamed files"><b class="R">R</b> Renamed</button><button data-status="C" aria-pressed="false" title="Show only conflict files"><b class="C">C</b> Conflict</button></div><span id="interval">Live updates</span></footer></div>
+.repo-head{cursor:grab} .repo-head button{cursor:pointer} .repo.dragged{opacity:.45} .repo.drop-target .repo-head{box-shadow:inset 0 0 0 2px var(--focus)}
+</style></head><body><div class="app"><header class="toolbar"><span class="workspace" id="workspace">Git changes</span><span class="summary" id="summary"></span><span class="spacer"></span><input id="search" class="search" type="search" placeholder="Filter files…" aria-label="Filter files"><select id="sort" class="select" aria-label="Sort repositories"><option value="name">Sort: name</option><option value="changes">Sort: most changes</option><option value="custom">Sort: my order</option></select><label class="toggle"><input type="checkbox" id="hideClean">Hide clean</label><label class="toggle" title="Smaller rows, to fit more changes on screen"><input type="checkbox" id="dense">Compact</label><span class="updated" id="updated">Loading…</span><button class="refresh" id="fetchAll" title="Fetch every repository that has a remote" hidden>⇣ Fetch all</button><button class="refresh" id="pushAll" title="Asks for confirmation first" hidden>⇡ Push all</button><button class="refresh" id="refresh" title="Refresh local Git status" aria-label="Refresh Git status">↻ Refresh</button></header><main class="board" id="board"><div class="global-empty">Reading Git repositories…</div></main><footer class="foot"><div class="legend" id="legend"><button data-status="M" aria-pressed="false" title="Show only modified files"><b class="M">M</b> Modified</button><button data-status="A" aria-pressed="false" title="Show only added files"><b class="A">A</b> Added</button><button data-status="D" aria-pressed="false" title="Show only deleted files"><b class="D">D</b> Deleted</button><button data-status="U" aria-pressed="false" title="Show only untracked files"><b class="U">U</b> Untracked</button><button data-status="R" aria-pressed="false" title="Show only renamed files"><b class="R">R</b> Renamed</button><button data-status="C" aria-pressed="false" title="Show only conflict files"><b class="C">C</b> Conflict</button></div><span id="interval">Live updates</span></footer></div>
 <script nonce="__NONCE__">
 const vscode=acquireVsCodeApi(), board=document.getElementById('board'), search=document.getElementById('search');
 const names={M:'Modified',A:'Added',D:'Deleted',U:'Untracked',R:'Renamed',C:'Conflict'}, keys=Object.keys(names);
@@ -21,17 +22,17 @@ const branchIcon=svg('<circle cx="4" cy="3.5" r="1.7"/><circle cx="4" cy="12.5" 
 const folderIcon=svg('<path d="M1.5 4h5l1.5 2h6.5v7h-13z"/>');
 const fileIcon=svg('<path d="M4 1.5h5l3 3v10H4zM9 1.5v3h3"/>','file-icon');
 const sort=document.getElementById('sort'), hideClean=document.getElementById('hideClean'), legend=document.getElementById('legend'), dense=document.getElementById('dense');
-let columnWidths={}, lowerHeight=220, statusFilter=null, prefsLoaded=false, actions=false;
+let order=[], moving=null, columnWidths={}, lowerHeight=220, statusFilter=null, prefsLoaded=false, actions=false;
 const pinned=new Set(), collapsed=new Set(), drafts=new Map(), busy=new Set();
 function loadPrefs(p){
- sort.value=p.sort==='changes'?'changes':'name';hideClean.checked=!!p.hideClean;dense.checked=!!p.dense;statusFilter=names[p.statusFilter]?p.statusFilter:null;
+ sort.value=['changes','custom'].includes(p.sort)?p.sort:'name';order=[...(p.order||[])];hideClean.checked=!!p.hideClean;dense.checked=!!p.dense;statusFilter=names[p.statusFilter]?p.statusFilter:null;
  columnWidths={...p.columnWidths};
  if(p.lowerHeight>0)lowerHeight=p.lowerHeight;
  for(const x of p.pinned||[])pinned.add(x);for(const x of p.collapsed||[])collapsed.add(x);
 }
 let savedPrefs='';
 function savePrefs(){
- const prefs={sort:sort.value,hideClean:hideClean.checked,dense:dense.checked,statusFilter,pinned:[...pinned],collapsed:[...collapsed], lowerHeight, columnWidths}, text=JSON.stringify(prefs);
+ const prefs={sort:sort.value,order,hideClean:hideClean.checked,dense:dense.checked,statusFilter,pinned:[...pinned],collapsed:[...collapsed], lowerHeight, columnWidths}, text=JSON.stringify(prefs);
  if(prefsLoaded&&text!==savedPrefs){savedPrefs=text;vscode.postMessage({type:'savePrefs',prefs});}
 }
 const flip=(set,key)=>set.has(key)?set.delete(key):set.add(key);
@@ -55,7 +56,8 @@ function fileRows(r,items,group){
  }).join('');
 }
 function draw(force=false){
- const query=search.value.trim().toLowerCase(); const next=JSON.stringify([repos,query,sort.value,hideClean.checked,dense.checked,statusFilter,actions,[...pinned],[...collapsed],[...busy],lowerHeight,columnWidths,board.clientWidth,Math.floor(Date.now()/60000)]); if(!force&&next===signature)return;signature=next;
+ if(moving)return; // A redraw would cancel the drag in progress.
+ const query=search.value.trim().toLowerCase(); const next=JSON.stringify([repos,query,sort.value,hideClean.checked,dense.checked,statusFilter,actions,[...pinned],[...collapsed],[...busy],order,lowerHeight,columnWidths,board.clientWidth,Math.floor(Date.now()/60000)]); if(!force&&next===signature)return;signature=next;
  document.body.classList.toggle('dense',dense.checked);
  savePrefs();
  const typing=document.activeElement?.matches('.commit input')?[document.activeElement.dataset.root,document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
@@ -68,7 +70,9 @@ function draw(force=false){
  const total=repos.reduce((n,r)=>n+changes(r),0), errors=repos.filter(r=>r.error).length;
  let shown=hideClean.checked?repos.filter(r=>pinned.has(r.root)||r.error||changes(r)||r.ahead||r.behind||r.upstreamGone):[...repos];
  if(sort.value==='changes')shown.sort((a,b)=>changes(b)-changes(a)||a.name.localeCompare(b.name));
- shown.sort((a,b)=>pinned.has(b.root)-pinned.has(a.root));
+ // In the manual order the user's arrangement wins over pins; new repositories go last.
+ if(sort.value==='custom'){const at=r=>order.includes(r.root)?order.indexOf(r.root):order.length;shown.sort((a,b)=>at(a)-at(b));}
+ else shown.sort((a,b)=>pinned.has(b.root)-pinned.has(a.root));
  const hidden=repos.length-shown.length;
  document.getElementById('summary').textContent=repos.length+' repositories · '+total+' changes'+(hidden?' · '+hidden+' hidden':'')+(errors?' · '+errors+' errors':'');
  if(!shown.length){board.innerHTML='<div class="global-empty">'+(repos.length?'All repositories are clean.':'No Git repositories detected. Open your project folder in VS Code.')+'</div>';return;}
@@ -100,7 +104,7 @@ function draw(force=false){
   const canPull=!r.error&&r.hasUpstream&&r.behind>0&&!r.ahead, diverged=r.hasUpstream&&r.behind>0&&r.ahead>0, hasStaged=all.some(f=>f.staged), conflicts=all.some(f=>f.status==='C'), working=busy.has(r.root)||busy.has('all'), draft=drafts.get(r.root)||'';
   const canPush=!r.error&&r.lastCommit&&r.branch!=='Detached HEAD'&&(r.hasUpstream?r.ahead>0&&!r.behind:r.hasRemote);
   const commit=actions&&!r.error&&(hasStaged||canPush||canPull||diverged)?'<div class="commit">'+(hasStaged?'<input data-root="'+esc(r.root)+'" value="'+esc(draft)+'" placeholder="Commit message" aria-label="Commit message for '+esc(r.name)+'">'+button('commit-button',{tool:'commit',root:r.root},'Commit',conflicts?'Resolve conflicts first':'Commit staged changes',working||conflicts||!draft.trim()):'<span style="flex:1"></span>')+(diverged?'<span class="diverged">Diverged: merge or rebase in SCM</span>':'')+(canPull?button('push',{tool:'pull',root:r.root},'Pull ↓'+r.behind,'Fast-forward only',working):'')+(canPush?button('push',{tool:'push',root:r.root},r.hasUpstream?'Push ↑'+r.ahead:'Publish','Asks for confirmation first',working):'')+'</div>':'';
-  return '<section class="repo '+(n?'has-changes ':'')+(compact?'compact ':'')+(closed?'collapsed':'')+'" data-root="'+esc(r.root)+'">'+handle+side+'<header class="repo-head"><div class="repo-title">'+tool('collapse',closed?'▸':'▾',closed?'Expand':'Collapse')+'<span class="repo-name" title="'+esc(r.root)+'">'+esc(r.name)+'</span><span class="total">'+(r.error?'Error':n+' changes')+'</span>'+tool('pin',pin?'★':'☆',pin?'Unpin':'Pin to the front',pin?' on':'')+tool('openScm','SCM','Open the Source Control view')+tool('openTerminal','&gt;_','Open a terminal in this repository')+'</div><div class="branch">'+branchIcon+(actions&&!r.error?button('tool branch-name',{tool:'checkout',root:r.root},esc(r.branch)+' ▾','Switch branch (current: '+r.branch+')',working):'<span class="branch-name" title="'+esc(r.branch)+'">'+esc(r.branch)+'</span>')+'<span class="sync '+syncClass+'" title="'+esc(syncTitle)+'">'+esc(sync)+'</span></div><div class="counts">'+(countHtml||(r.error?'Status unavailable':'Clean working tree'))+'</div><div class="last">'+last+'</div></header><div class="files">'+files+'</div>'+commit+'</section>';
+  return '<section class="repo '+(n?'has-changes ':'')+(compact?'compact ':'')+(closed?'collapsed':'')+'" data-root="'+esc(r.root)+'">'+handle+side+'<header class="repo-head" draggable="true" tabindex="0" title="Drag to reorder (or Alt+←/→)"><div class="repo-title">'+tool('collapse',closed?'▸':'▾',closed?'Expand':'Collapse')+'<span class="repo-name" title="'+esc(r.root)+'">'+esc(r.name)+'</span><span class="total">'+(r.error?'Error':n+' changes')+'</span>'+tool('pin',pin?'★':'☆',pin?'Unpin':'Pin to the front',pin?' on':'')+tool('openScm','SCM','Open the Source Control view')+tool('openTerminal','&gt;_','Open a terminal in this repository')+'</div><div class="branch">'+branchIcon+(actions&&!r.error?button('tool branch-name',{tool:'checkout',root:r.root},esc(r.branch)+' ▾','Switch branch (current: '+r.branch+')',working):'<span class="branch-name" title="'+esc(r.branch)+'">'+esc(r.branch)+'</span>')+'<span class="sync '+syncClass+'" title="'+esc(syncTitle)+'">'+esc(sync)+'</span></div><div class="counts">'+(countHtml||(r.error?'Status unavailable':'Clean working tree'))+'</div><div class="last">'+last+'</div></header><div class="files">'+files+'</div>'+commit+'</section>';
  }).join('');
  for(const el of board.querySelectorAll('.repo'))el.querySelector('.files').scrollTop=positions.get(el.dataset.root)||0;
  if(typing){const el=[...board.querySelectorAll('.commit input')].find(x=>x.dataset.root===typing[0]);if(el){el.focus({preventScroll:true});el.setSelectionRange(typing[1],typing[2]);}}
@@ -167,6 +171,38 @@ board.addEventListener('dblclick',e=>{if(e.target.matches('.colsize')){columnWid
 board.addEventListener('keydown',e=>{
  if(!e.target.matches('.colsize')||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
  e.preventDefault();setWidth(+e.target.dataset.column,e.target.parentElement.getBoundingClientRect().width+(e.key==='ArrowRight'?30:-30));savePrefs();
+});
+// Reordering: drag a header onto another column, or use Alt+arrows on a focused header.
+const shownRoots=()=>[...board.querySelectorAll('.repo')].map(e=>e.dataset.root);
+function moveRepo(from,to){
+ const visible=shownRoots(), forward=visible.indexOf(from)<visible.indexOf(to);
+ // Start from what is on screen; repositories hidden by "Hide clean" keep their place after it.
+ const next=sort.value==='custom'?[...order]:[];
+ for(const root of [...visible,...repos.map(r=>r.root)])if(!next.includes(root))next.push(root);
+ next.splice(next.indexOf(from),1);
+ next.splice(next.indexOf(to)+(forward?1:0),0,from);
+ order=next;sort.value='custom';
+}
+const clearDrop=()=>board.querySelectorAll('.drop-target').forEach(e=>e.classList.remove('drop-target'));
+board.addEventListener('dragstart',e=>{
+ if(!e.target.matches?.('.repo-head'))return;
+ moving=e.target.parentElement.dataset.root;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',moving);
+ e.target.parentElement.classList.add('dragged');
+});
+board.addEventListener('dragover',e=>{
+ const target=e.target.closest('.repo');if(!moving||!target)return;
+ e.preventDefault();clearDrop();if(target.dataset.root!==moving)target.classList.add('drop-target');
+});
+board.addEventListener('drop',e=>{
+ const target=e.target.closest('.repo');if(!moving||!target)return;
+ e.preventDefault();if(target.dataset.root!==moving)moveRepo(moving,target.dataset.root);
+});
+board.addEventListener('dragend',()=>{moving=null;draw(true);});
+board.addEventListener('keydown',e=>{
+ if(!e.altKey||!e.target.matches('.repo-head')||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+ const root=e.target.parentElement.dataset.root, visible=shownRoots(), other=visible[visible.indexOf(root)+(e.key==='ArrowRight'?1:-1)];
+ e.preventDefault();if(!other)return;
+ moveRepo(root,other);draw();[...board.querySelectorAll('.repo')].find(x=>x.dataset.root===root)?.querySelector('.repo-head').focus();
 });
 legend.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;statusFilter=statusFilter===b.dataset.status?null:b.dataset.status;draw();});
 search.addEventListener('input',()=>draw());sort.addEventListener('change',()=>draw());hideClean.addEventListener('change',()=>draw());dense.addEventListener('change',()=>draw());

@@ -55,6 +55,10 @@ Click the Project Git Dashboard icon  in the Activity Bar, then **Open Dashboard
 - Ahead / behind values are shown only when the current branch has an upstream tracking branch.
 - Git write operations go through the VS Code Git API, only when you click them.
 
+### 0.6.6
+
+- Drag column headers to arrange repositories in your own order.
+
 ### 0.6.5
 
 - Drag the right edge of a column to set its width (double-click resets).
